@@ -1,17 +1,15 @@
 diff --git a/Shared/AgOpenWeb.Services/UdpCommunicationService.cs b/Shared/AgOpenWeb.Services/UdpCommunicationService.cs
-index 07e2a87..ba07a01 100644
+index 00ff578..95a0d2d 100644
 --- a/Shared/AgOpenWeb.Services/UdpCommunicationService.cs
 +++ b/Shared/AgOpenWeb.Services/UdpCommunicationService.cs
-@@ -79,6 +79,23 @@ public class UdpCommunicationService : IUdpCommunicationService, IDisposable
+@@ -90,6 +90,22 @@ public class UdpCommunicationService : IUdpCommunicationService, IDisposable
      private static readonly IPEndPoint _agIoGpsLoopbackEndpoint = new(_loopbackTarget, 15555);
      private const int ModuleTimeoutSeconds = 5;
  
 +    // Unicast to modules. Once a module has answered, frames go to ITS address instead of the
-+    // subnet broadcast (x.y.z.255). Wi-Fi access points - notably phone hotspots - hold broadcast
-+    // and multicast frames until the next DTIM beacon, so ~200 broadcast frames/s (PGN 254 + 239)
-+    // queue up and add seconds of latency for every client of the hotspot. Unicast frames are
-+    // delivered immediately. One target per module address, so separate AutoSteer/Machine/IMU
-+    // boards keep working. Set AGOPENWEB_UDP_BROADCAST=1 to restore the old subnet broadcast.
++    // subnet broadcast: phone hotspots hold broadcast frames until the next DTIM beacon, which
++    // adds seconds of latency. The hello packet is still broadcast, so a module that joins
++    // later is found. Set AGOPENWEB_UDP_BROADCAST=1 to broadcast everything as before.
 +    private sealed class ModuleTarget
 +    {
 +        public readonly IPEndPoint Endpoint;
@@ -21,12 +19,13 @@ index 07e2a87..ba07a01 100644
 +    private static readonly bool _forceBroadcast =
 +        Environment.GetEnvironmentVariable("AGOPENWEB_UDP_BROADCAST") == "1";
 +    private const int ModuleTargetForgetSeconds = 60;
-+    private ModuleTarget[] _moduleTargets = Array.Empty<ModuleTarget>();
++    private readonly object _moduleTargetsLock = new();
++    private volatile ModuleTarget[] _moduleTargets = Array.Empty<ModuleTarget>();
 +
      // Module connection tracking - Hello responses (2 second timeout)
      private DateTime _lastHelloFromAutoSteer = DateTime.MinValue;
      private DateTime _lastHelloFromMachine = DateTime.MinValue;
-@@ -186,6 +203,7 @@ public class UdpCommunicationService : IUdpCommunicationService, IDisposable
+@@ -230,6 +246,7 @@ public class UdpCommunicationService : IUdpCommunicationService, IDisposable
              // Discover broadcast endpoints on all network interfaces
              _discoveryEndpoints = GetBroadcastEndpoints();
              _lockedEndpoint = null;
@@ -34,27 +33,37 @@ index 07e2a87..ba07a01 100644
  
              IsConnected = true;
  
-@@ -252,7 +270,11 @@ public class UdpCommunicationService : IUdpCommunicationService, IDisposable
+@@ -277,7 +294,9 @@ public class UdpCommunicationService : IUdpCommunicationService, IDisposable
+ 
+     internal IReadOnlyList<IPEndPoint> DiscoveryEndpoints => _discoveryEndpoints;
+ 
+-    public void SendToModules(byte[] data)
++    public void SendToModules(byte[] data) => SendToModules(data, unicast: !_forceBroadcast);
++
++    private void SendToModules(byte[] data, bool unicast)
+     {
+         if (!IsConnected || _udpSocket == null) return;
+ 
+@@ -297,7 +316,11 @@ public class UdpCommunicationService : IUdpCommunicationService, IDisposable
              _lockedEndpoint = null;
          }
  
 -        if (_lockedEndpoint != null)
-+        if (!_forceBroadcast && SendToLiveModules(data))
++        if (unicast && SendToLiveModules(data))
 +        {
-+            // Connected (unicast): frames already sent to each live module + localhost
++            // Sent to each live module + localhost
 +        }
 +        else if (_lockedEndpoint != null)
          {
              // Connected: send to locked endpoint + localhost only
              SendPacket(data, _lockedEndpoint);
-@@ -286,6 +308,59 @@ public class UdpCommunicationService : IUdpCommunicationService, IDisposable
-         SendPacket(data, _agIoGpsLoopbackEndpoint);
+@@ -319,6 +342,56 @@ public class UdpCommunicationService : IUdpCommunicationService, IDisposable
+         }
      }
  
 +    /// <summary>
-+    /// Unicast the frame to every module that answered within <see cref="ModuleTimeoutSeconds"/>
-+    /// (plus localhost for the simulator). Returns false when no module is live, so the caller
-+    /// falls back to broadcast discovery. Allocation-free.
++    /// Unicast the frame to every module heard within <see cref="ModuleTimeoutSeconds"/>, plus
++    /// localhost. Returns false when none is live, so the caller broadcasts. Allocation-free.
 +    /// </summary>
 +    private bool SendToLiveModules(byte[] data)
 +    {
@@ -74,48 +83,71 @@ index 07e2a87..ba07a01 100644
 +        return any;
 +    }
 +
-+    /// <summary>
-+    /// Remember (or refresh) the address of a module that just sent us a frame. Called only from
-+    /// the receive thread, so the copy-on-write array has a single writer; the send thread reads it
-+    /// without locking.
-+    /// </summary>
++    /// <summary>Remember (or refresh) the address of a module that just sent us a frame.</summary>
 +    private void NoteModuleTarget(IPAddress remoteIP)
 +    {
 +        if (IPAddress.IsLoopback(remoteIP)) return;
 +
-+        long nowMs = Environment.TickCount64;
-+        var targets = _moduleTargets;
-+        for (int i = 0; i < targets.Length; i++)
++        lock (_moduleTargetsLock)
 +        {
-+            if (targets[i].Endpoint.Address.Equals(remoteIP))
++            long nowMs = Environment.TickCount64;
++            var targets = _moduleTargets;
++            foreach (var t in targets)
 +            {
-+                Volatile.Write(ref targets[i].LastSeenMs, nowMs);
-+                return;
++                if (t.Endpoint.Address.Equals(remoteIP))
++                {
++                    Volatile.Write(ref t.LastSeenMs, nowMs);
++                    return;
++                }
 +            }
-+        }
 +
-+        // New module: drop long-silent entries, then add this one.
-+        var list = new List<ModuleTarget>(targets.Length + 1);
-+        foreach (var t in targets)
-+            if (nowMs - Volatile.Read(ref t.LastSeenMs) <= ModuleTargetForgetSeconds * 1000L)
-+                list.Add(t);
-+        list.Add(new ModuleTarget(new IPEndPoint(remoteIP, 8888), nowMs));
-+        _moduleTargets = list.ToArray();
-+        System.Diagnostics.Debug.WriteLine($"Unicast target added: {remoteIP}:8888");
++            // New module: drop long-silent entries, then add this one.
++            var list = new List<ModuleTarget>(targets.Length + 1);
++            foreach (var t in targets)
++                if (nowMs - Volatile.Read(ref t.LastSeenMs) <= ModuleTargetForgetSeconds * 1000L)
++                    list.Add(t);
++            list.Add(new ModuleTarget(new IPEndPoint(remoteIP, 8888), nowMs));
++            _moduleTargets = list.ToArray();
++        }
 +    }
 +
-     private void SendPacket(byte[] data, IPEndPoint endpoint)
+     public void SendToLoopback(byte[] data)
      {
-         try
-@@ -576,6 +651,7 @@ public class UdpCommunicationService : IUdpCommunicationService, IDisposable
+         if (!IsConnected || _udpSocket == null) return;
+@@ -383,7 +456,7 @@ public class UdpCommunicationService : IUdpCommunicationService, IDisposable
+ 
+     public void SendHelloPacket()
+     {
+-        SendToModules(PgnBuilder.BuildHelloPacket());
++        SendToModules(PgnBuilder.BuildHelloPacket(), unicast: false);
+     }
+ 
+     public bool IsModuleHelloOk(ModuleType moduleType)
+@@ -666,6 +739,7 @@ public class UdpCommunicationService : IUdpCommunicationService, IDisposable
                  _lastDataFromAutoSteer = now;
                  _autoSteerIp = remoteIp;
                  _lastModuleResponse = DateTime.UtcNow;
 +                NoteModuleTarget(remoteEndPoint.Address);
                  break;
  
-             // Machine PGNs (receive-only, only Hello matters)
-@@ -725,17 +801,24 @@ public class UdpCommunicationService : IUdpCommunicationService, IDisposable
+             // Machine module: its hello reply here, its own PGN 237 below.
+@@ -688,6 +762,7 @@ public class UdpCommunicationService : IUdpCommunicationService, IDisposable
+                 _lastDataFromIMU = now;
+                 _imuIp = remoteIp;
+                 _imuStream.Record();
++                NoteModuleTarget(remoteEndPoint.Address);
+                 break;
+ 
+             case PgnNumbers.ISOBUS_HEARTBEAT: // 240 - task controller; IsobusTaskControllerService reads it
+@@ -710,6 +785,7 @@ public class UdpCommunicationService : IUdpCommunicationService, IDisposable
+                 _machineIp = remoteIp;
+                 _lastModuleResponse = DateTime.UtcNow;
+                 _machineStream.Record();
++                NoteModuleTarget(remoteEndPoint.Address);
+                 break;
+ 
+             default:
+@@ -835,6 +911,7 @@ public class UdpCommunicationService : IUdpCommunicationService, IDisposable
      private void ResetDiscovery()
      {
          _lockedEndpoint = null;
@@ -123,22 +155,11 @@ index 07e2a87..ba07a01 100644
          _discoveryEndpoints = GetBroadcastEndpoints();
      }
  
-     /// <summary>
--    /// Lock outgoing packets to the subnet of a responding module.
--    /// Assumes /24 subnet (most common for field hardware).
-+    /// Remember a responding module for unicast sending (default). With AGOPENWEB_UDP_BROADCAST=1
-+    /// the old behaviour is kept: lock outgoing packets to the module's /24 subnet broadcast.
-     /// </summary>
+@@ -845,6 +922,7 @@ public class UdpCommunicationService : IUdpCommunicationService, IDisposable
      private void LockToSubnet(IPAddress remoteIP)
      {
          _lastModuleResponse = DateTime.UtcNow;
++        NoteModuleTarget(remoteIP);
  
-+        if (!_forceBroadcast)
-+        {
-+            NoteModuleTarget(remoteIP);
-+            return;
-+        }
-+
          if (_lockedEndpoint != null || IPAddress.IsLoopback(remoteIP))
              return;
- 
