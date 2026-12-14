@@ -1,383 +1,59 @@
+diff --git a/Shared/AgOpenWeb.RemoteServer/wwwroot/css/small-screens.css b/Shared/AgOpenWeb.RemoteServer/wwwroot/css/small-screens.css
+new file mode 100644
+index 0000000..7f9a134
+--- /dev/null
++++ b/Shared/AgOpenWeb.RemoteServer/wwwroot/css/small-screens.css
+@@ -0,0 +1,41 @@
++/* Phones (e.g. Samsung A35: about 832x360 sideways, 384x800 upright). Loaded last; keep every
++   fork-only layout rule in this file so the patch survives changes in the other stylesheets. */
++
++/* Short screen: smaller side-bar buttons, so more of each bar is visible without scrolling. */
++@media (max-height: 640px) {
++  #leftnav, #rightnav { gap: 4px; padding-top: 5px; padding-bottom: 5px; }
++  .ln-btn, .rn-btn { width: 42px; height: 42px; padding: 5px; flex: 0 0 auto; }
++  html .ln-panel { left: calc(56px + var(--sal)); max-width: calc(100 * var(--vw) - 64px - var(--sal) - var(--sar)); }
++}
++
++/* Panels never wider than the screen; multi-column content folds. */
++@media (max-width: 620px) {
++  html .ln-panel { box-sizing: border-box; min-width: 0; max-width: calc(100 * var(--vw) - 80px - var(--sal) - var(--sar));
++    overflow: auto; padding: 10px; }
++  html .ln-wide, html .as-shell { width: auto; }
++  .hub-cols, .cfg-cols2 { grid-template-columns: minmax(0, 1fr); }
++  .sa-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
++  .as-body { flex-wrap: wrap; }
++  .as-left, .as-right { width: 100%; flex: 1 1 100%; min-width: 0; }
++  .as-right { border-left: 0; }
++  .vc-diagrow { flex-wrap: wrap; }
++  .vc-fieldcol, .vc-2col .vc-fieldcol { flex: 1 1 100%; min-width: 0; grid-template-columns: auto minmax(0, 1fr); }
++  .vc-2col { grid-template-columns: minmax(0, 1fr); }
++  html .ln-panel input[type=range] { min-width: 0; }
++  html .ln-panel input:not([type=checkbox]):not([type=radio]) { max-width: 100%; }
++}
++
++/* Simulator bar: wrap into rows instead of running off the screen. */
++@media (max-width: 900px) {
++  #bottomstack { width: max-content; max-width: calc(100 * var(--vw) - 8px); }
++  #simbar { flex-wrap: wrap; justify-content: center; row-gap: 4px; box-sizing: border-box;
++    max-width: calc(100 * var(--vw) - 8px); }
++  #simbar > .sim-sep { display: none; }
++  #simbar .sim-slider { flex: 1 1 60px; width: auto; min-width: 56px; }
++}
++/* Sideways: keep the bottom bar clear of the left bar. */
++@media (max-width: 900px) and (max-height: 640px) {
++  #bottomstack { left: calc(50% + 28px); max-width: calc(100 * var(--vw) - 64px); }
++  #simbar { max-width: calc(100 * var(--vw) - 64px); gap: 3px; }
++  #leftnav { max-height: calc(100 * var(--vh) - var(--bar-bottom) - 20px - var(--sab)); }
++}
 diff --git a/Shared/AgOpenWeb.RemoteServer/wwwroot/index.html b/Shared/AgOpenWeb.RemoteServer/wwwroot/index.html
-index b245aec..f043ba1 100644
+index 1fcd41e..2e40933 100644
 --- a/Shared/AgOpenWeb.RemoteServer/wwwroot/index.html
 +++ b/Shared/AgOpenWeb.RemoteServer/wwwroot/index.html
-@@ -374,6 +374,23 @@
-       color: var(--text);
-       background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px;
-       box-shadow: 0 8px 28px rgba(0,0,0,0.5); z-index: 31; }
-+    /* Short screens (a phone held sideways is only ~400 px tall): the left bar must never run off the bottom. It never
-+       grows taller than the space under the status bar, scrolls with a finger when it still does not fit, and its
-+       buttons get smaller as the screen gets shorter so that all of them are visible at once on a typical phone. */
-+    #leftnav { max-height: calc(100 * var(--vh) - 56px - var(--sat) - var(--sab) - 8px); overflow-y: auto; overscroll-behavior: contain;
-+      scrollbar-width: none; -webkit-overflow-scrolling: touch; touch-action: pan-y; box-sizing: border-box; }
-+    #leftnav::-webkit-scrollbar { display: none; }
-+    #leftnav .ln-btn { flex: 0 0 auto; }
-+    @media (max-height: 640px) {
-+      #leftnav { gap: 5px; padding: 6px 6px 6px 0; }
-+      .ln-btn { width: 48px; height: 48px; padding: 6px; }
-+      .ln-panel { left: calc(64px + var(--sal)); max-width: calc((100 * var(--vw)) - 80px); }
-+    }
-+    @media (max-height: 480px) {
-+      #leftnav { gap: 4px; padding: 5px 5px 5px 0; }
-+      .ln-btn { width: 38px; height: 38px; padding: 5px; }
-+      .ln-panel { left: calc(52px + var(--sal)); max-width: calc((100 * var(--vw)) - 68px); }
-+    }
-     /* Lay tall tabs out across the width so they fit a 1200x700 tablet without scroll. */
-     .cfg-cols2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 22px; align-items: start; }
-     /* Without min-width:0 a column's content (e.g. the dynamic section-widths grid)
-@@ -1234,6 +1251,300 @@
-     .bp-stat { display: flex; flex-direction: column; align-items: center; justify-content: center; }
-     .bp-statlbl { font-size: 12px; color: var(--text-dim); }
-     .bp-statval { font-size: 18px; font-weight: 700; }
-+
-+    /* ===== Small screens (phone, either way up) =====
-+       Every left-nav panel must fit on the screen: never wider or taller than the free space beside / under the bars,
-+       scroll inside itself when its content is larger, and fold multi-column layouts into one column. --lnoff is the
-+       width the left bar takes (it gets narrower on short screens, see the #leftnav rules above). */
-+    :root { --lnoff: 80px; }
-+    @media (max-height: 640px) { :root { --lnoff: 64px; } }
-+    @media (max-height: 480px) { :root { --lnoff: 52px; } }
-+    @media (max-width: 760px), (max-height: 640px) {
-+      html .ln-panel { left: calc(var(--lnoff) + var(--sal)); box-sizing: border-box; min-width: 0;
-+        max-width: calc((100 * var(--vw)) - var(--lnoff) - var(--sal) - var(--sar) - 8px);
-+        max-height: calc((100 * var(--vh)) - 56px - var(--sat) - var(--sab) - 8px);
-+        max-height: calc((100dvh / var(--ui-zoom)) - 56px - var(--sat) - var(--sab) - 8px);
-+        overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 10px; }
-+      html .ln-wide, html .fm-full { width: auto; }
-+      html .fm-full { height: auto; }
-+      html .fm-full .vs-tree { max-height: none; columns: 1; }
-+      .hub-cols { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-+      .cfg-cols2 { grid-template-columns: minmax(0, 1fr); }
-+      .as-body { flex-wrap: wrap; }
-+      .as-left, .as-right { width: 100%; flex: 1 1 100%; }
-+      .as-right { border-left: 0; border-top: 1px solid var(--border); }
-+      .sa-grid { grid-template-columns: repeat(2, 1fr); }
-+    }
-+
-+    .of-fld { min-width: 0; } .of-input { width: 100%; min-width: 0; }
-+    @media (max-width: 900px) { .of-input { box-sizing: border-box; } }
-+    @media (max-width: 900px) {
-+      /* the bottom bars (simulator, field tools) are wider than a phone: keep them on the screen and let a finger slide them */
-+      #bottomstack { width: max-content; max-width: calc((100 * var(--vw)) - 8px); }
-+      #bottomnav { max-width: 100%; }
-+      #simbar, #bottomnav .bn-bar { max-width: calc((100 * var(--vw)) - 8px); overflow-x: auto; scrollbar-width: none;
-+        -webkit-overflow-scrolling: touch; touch-action: pan-x; }
-+      #simbar::-webkit-scrollbar, #bottomnav .bn-bar::-webkit-scrollbar { display: none; }
-+      #simbar > *, #bottomnav .bn-btn { flex-shrink: 0; }
-+    }
-+    @media (max-width: 900px) and (max-height: 640px) {
-+      #bottomstack { left: calc(50% + var(--lnoff) / 2); max-width: calc((100 * var(--vw)) - var(--lnoff) - 12px); }
-+      #simbar, #bottomnav .bn-bar { max-width: calc((100 * var(--vw)) - var(--lnoff) - 12px); }
-+    }
-+
-+    @media (max-width: 760px), (max-height: 640px) {
-+      .vc-diagrow { flex-wrap: wrap; }
-+      .vc-fieldcol, .vc-2col .vc-fieldcol { flex: 1 1 100%; grid-template-columns: auto minmax(0, max-content); }
-+      .vc-fieldcol .cfg-sel, .vc-fieldcol select { width: 100%; max-width: 100%; min-width: 0; }
-+      .vc-fieldcol:has(select), .vc-2col .vc-fieldcol:has(select) { grid-template-columns: auto minmax(0, 1fr); }
-+      .vc-2col { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-+      .vc-diagrow .vc-fieldcol { min-width: 0; }
-+      .bm-toolbar { flex-wrap: wrap; justify-content: flex-start; }
-+      .cfg-tabs { flex-wrap: wrap; }
-+    }
-+
-+    /* Narrow portrait phone: the status bar has to squeeze into ~360-410 px (it is ~480 px wide at full size). */
-+    @media (max-width: 900px) {
-+      #statusbar { gap: 4px; padding: 0 6px; font-size: 13px; }
-+      #statusbar button { padding: 2px 4px; gap: 4px; }
-+      #sb-pause { display: none; }
-+      .sb-left { min-width: 0; flex: 0 1 auto; }
-+      .sb-spacer { flex: 0 1 0; }
-+      .sb-speed-wrap { min-width: 50px; } .sb-hdg-wrap { min-width: 62px; }
-+      #sb-speed, #sb-hdg { font-size: 20px; }
-+      #sb-fs { width: 30px; height: 30px; flex: none; }
-+      #sb-diag { gap: 12px; padding: 0 8px 0 8px; overflow: hidden; }
-+    }
-+    @media (max-width: 620px) { #sb-roletext { display: none; } }
-+    /* Dialogs (confirm, tracks, flags ...): within the screen, scroll when taller. */
-+    @media (max-width: 760px), (max-height: 640px) {
-+      .dlg-card { min-width: 0; width: calc((100 * var(--vw)) - 16px); max-width: 380px; box-sizing: border-box;
-+        max-height: calc((100 * var(--vh)) - 68px - var(--sat) - var(--sab)); max-height: calc((100dvh / var(--ui-zoom)) - 68px - var(--sat) - var(--sab));
-+        overflow: auto; padding: 14px; }
-+      .dlg-wide { min-width: 0; max-width: min(460px, calc((100 * var(--vw)) - 16px)); }
-+    }
-+    @media (max-height: 480px) { .dlg-card { margin-top: 8px; max-height: calc((100 * var(--vh)) - 16px); max-height: calc((100dvh / var(--ui-zoom)) - 16px); } }
-+    /* Set-up wizard: one column on a phone, tighter margins. */
-+    @media (max-width: 760px), (max-height: 640px) {
-+      .wz-header { padding: 10px 14px; } .wz-step { right: 14px; top: 12px; }
-+      .wz-body { padding: 12px 14px; }
-+      .wz-cards { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 12px auto; }
-+      .wz-card { padding: 10px; } .wz-card img { width: 64px; height: 64px; }
-+      .wz-panels { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-+      .wz-panel img.dia { height: 150px; }
-+      .wz-row { flex-wrap: wrap; padding: 10px 12px; }
-+      .wz-seg { flex-wrap: wrap; }
-+    }
-+
-+    /* Right bar (field operations): same treatment as the left bar - stays on the screen, scrolls, smaller buttons on short screens;
-+       the roll gauge + camera pad move left of it so they never sit underneath. */
-+    #rightnav { max-height: calc((100 * var(--vh)) - 56px - var(--sat) - var(--sab) - 8px); overflow-y: auto; box-sizing: border-box;
-+      scrollbar-width: none; overscroll-behavior: contain; touch-action: pan-y; }
-+    #rightnav::-webkit-scrollbar { display: none; }
-+    #rightnav .rn-btn { flex: 0 0 auto; }
-+    @media (max-height: 640px) {
-+      #rightnav { gap: 5px; padding: 6px; }
-+      .rn-btn { width: 48px; height: 48px; padding: 6px; }
-+      #lowerright { right: calc(68px + var(--sar)); }
-+    }
-+    @media (max-height: 480px) {
-+      #rightnav { gap: 4px; padding: 5px; }
-+      .rn-btn { width: 42px; height: 42px; padding: 5px; }
-+      #lowerright { right: calc(60px + var(--sar)); bottom: calc(60px + var(--sab)); transform: scale(0.8); transform-origin: bottom right; }
-+    }
-+    /* Simulator bar on a phone: wrap into rows instead of a sideways scroll, so every control is visible
-+       and a finger never has to drag across the buttons. */
-+    @media (max-width: 900px) {
-+      #simbar { flex-wrap: wrap; justify-content: center; row-gap: 4px; overflow: visible; touch-action: manipulation; }
-+      #simbar > .sim-sep { display: none; }
-+      #simbar .sim-slider { flex: 1 1 60px; width: auto; min-width: 56px; }
-+      #simbar .sim-btn, #simbar .sim-toggle { min-width: 36px; padding: 0 6px; }
-+      body:has(#simbar.open) #clock { display: none; }
-+      body:has(#simbar.open) #toast { bottom: calc(var(--stackh, 90px) + 8px + var(--sab, 0px)); }
-+    }
-+    @media (max-width: 560px) {
-+      #simbar > .sim-sep:nth-child(11) { display: block; flex: 0 0 100%; width: 100%; height: 0; margin: 0; background: none; }
-+      #simbar { gap: 3px; padding: 5px 6px; }
-+      #simbar .sim-val { width: 40px; }
-+      /* the camera pad and roll gauge sit above the (now two-row) simulator bar instead of under it */
-+    }
-+    /* Auto Steer Configuration status line: keep the Full/Less button whole (and its arrow a plain glyph, not an emoji) */
-+    .as-toggle, .cfg-act { font-variant-emoji: text; }
-+    .as-toggle { white-space: nowrap; flex: 0 0 auto; }
-+    @media (max-width: 760px), (max-height: 640px) {
-+      .as-statusbar { flex-wrap: wrap; gap: 6px 12px; padding: 8px 10px; }
-+    }
-+    /* GPS detail card: it hangs under the fix readout at the right end of the bar, so on a phone it ran off the screen.
-+       Pin it to the right edge of the screen and let it scroll if the screen is short. */
-+    @media (max-width: 900px), (max-height: 640px) {
-+      #sb-gpscard { position: fixed; left: auto; right: calc(6px + var(--sar)); top: calc(var(--sat) + 52px);
-+        min-width: 0; width: max-content; max-width: calc((100 * var(--vw)) - 12px - var(--sar)); box-sizing: border-box;
-+        max-height: calc((100 * var(--vh)) - 60px - var(--sat) - var(--sab)); max-height: calc((100dvh / var(--ui-zoom)) - 60px - var(--sat) - var(--sab));
-+        overflow-y: auto; }
-+    }
-+    #sb-fix, #sb-age, #sb-rot { white-space: nowrap; }
-+    @media (max-width: 560px) { #statusbar #sb-pause { display: none; } }
-+    @media (max-width: 380px) { #statusbar #sb-age { display: none; } }
-+    /* Fields and Jobs: three columns do not fit a phone - stack them (the panel itself scrolls). */
-+    @media (max-width: 760px), (max-height: 640px) {
-+      .fj-cols { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-+      .fj-creation { min-width: 0; }
-+      .fj-fhead, .fj-frow { grid-template-columns: minmax(0, 1fr) 54px 58px; }
-+      .fj-btnrow { flex-wrap: wrap; }
-+      .fj-btnrow .cfg-act { flex: 1 1 auto; }
-+      .fj-namerow { flex-wrap: wrap; }
-+      .fj-namerow .fj-tx { flex: 1 1 100%; min-width: 0; }
-+      .fj-list { max-height: (34 * var(--vh)); overflow-y: auto; }
-+    }
-+    @media (min-width: 640px) and (max-height: 640px) {
-+      .fj-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-+      .fj-creation { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-+      .fj-creation .cfg-label { grid-column: 1 / -1; }
-+      .fj-creation .cfg-act { margin-bottom: 0; }
-+    }
-+    /* Pop-up messages (alarms, hints, toasts) are centred with left:50%, which left them only half a screen wide to
-+       fit in: tall, narrow boxes on a phone. Let them size to their text, up to the screen width. */
-+    #toast, #hwmsg, #headland-hud, #maptap-hint, #reverse-badge, #maptap-cancel, #draw-toolbar {
-+      width: max-content; max-width: calc((100 * var(--vw)) - 16px - var(--sal) - var(--sar)); }
-+    #toast, #hwmsg { max-width: min(560px, calc((100 * var(--vw)) - 16px - var(--sal) - var(--sar))); }
-+    @media (max-width: 900px) { #toast, #hwmsg { box-sizing: border-box; } }
-+    #draw-toolbar { flex-wrap: wrap; justify-content: center; }
-+    /* Compact phone UI: the menus, bars and map pad were sized for a tablet and covered most of a phone's map. */
-+    @media (max-width: 560px) {
-+      :root { --lnoff: 52px; }
-+      #leftnav { gap: 4px; padding: 5px 5px 5px 0; }
-+      .ln-btn { width: 40px; height: 40px; padding: 5px; border-radius: 7px; }
-+      #rightnav { gap: 4px; padding: 5px; }
-+      .rn-btn { width: 40px; height: 40px; padding: 5px; border-radius: 7px; }
-+      #lowerright { right: calc(50px + var(--sar)); transform: scale(0.7); transform-origin: bottom right; }
-+    }
-+    @media (max-width: 560px), (max-height: 480px) {
-+      #bottomnav .bn-bar { gap: 4px; padding: 5px; }
-+      #bottomnav .bn-btn { width: 42px; height: 42px; padding: 5px; }
-+      #sectionbar { padding: 5px; gap: 3px; }
-+      #sectionbar { max-width: calc((100 * var(--vw)) - 8px); box-sizing: border-box; }
-+      #sectionbar .sec-row { width: 100%; }
-+      #sectionbar .sec-btn { flex: 1 1 0; min-width: 22px; width: auto; max-width: 40px; height: 30px; font-size: 11px; }
-+      #simbar .sim-btn, #simbar .sim-toggle { height: 34px; font-size: 12px; }
-+      #simbar { padding: 4px 5px; }
-+      #sim-launch { height: 28px; padding: 0 12px; font-size: 12px; }
-+      #clock { font-size: 14px; }
-+    }
-+    @media (max-height: 480px) {
-+      #lowerright { transform: scale(0.6); }
-+    }
-+    /* the roll gauge + camera pad ride just above whatever bars are open at the bottom (--stackh is set by a script) */
-+    @media (max-width: 560px), (max-height: 480px) {
-+      #lowerright { bottom: calc(var(--stackh, 0px) + 8px + var(--sab)); }
-+    }
-+    /* Compact phone menus (File, Screen & Alerts, Tools, Field Operations ...): smaller buttons and tighter spacing so a
-+       panel covers less of the map and needs less scrolling. */
-+    @media (max-width: 560px), (max-height: 480px) {
-+      html .ln-panel { padding: 8px; border-radius: 8px; }
-+      .ln-hdr { margin-bottom: 6px; }
-+      .ln-hdr-title { font-size: 14px; }
-+      .ln-x { width: 30px; height: 30px; }
-+      .cfg-label { font-size: 11px; margin: 6px 0 4px; }
-+      .fo-grid, .sa-grid { gap: 4px; }
-+      .fo-btn { height: 34px; font-size: 12px; padding: 0 8px; gap: 6px; }
-+      .fo-ic, .sa-ic { width: 18px; height: 18px; }
-+      .sa-tgl, .sa-act { height: 34px; font-size: 12px; padding: 0 8px; }
-+      .sa-grid .cfg-num { height: 34px; }
-+      .cfg-act { padding: 6px 8px; font-size: 12px; }
-+      .cfg-tgl, .cfg-num { height: 30px; }
-+      .lang-btn { height: 32px; }
-+      .lang-list { max-height: (50 * var(--vh)); }
-+      .cfg-grid { gap: 5px 10px; }
-+      .fo-pill { margin-top: 8px; padding: 5px 10px; font-size: 12px; }
-+    }
-+    /* Phone-size scale for the pop-up panels: everything inside a panel is drawn at 85% so more of the map stays visible
-+       (the position and size limits are divided by the same factor so the panel still fits the screen). */
-+    @media (max-width: 560px), (max-height: 480px) {
-+      :root { --uiz: 0.85; }
-+      html .ln-panel { zoom: calc(var(--ui-zoom) * var(--uiz)) !important;
-+        left: calc((var(--lnoff) + var(--sal)) / var(--uiz)); top: calc((56px + var(--sat)) / var(--uiz));
-+        max-width: calc(((100 * var(--vw)) - var(--lnoff) - var(--sal) - var(--sar) - 8px) / var(--uiz));
-+        max-height: calc(((100 * var(--vh)) - 56px - var(--sat) - var(--sab) - 8px) / var(--uiz));
-+        max-height: calc(((100dvh / var(--ui-zoom)) - 56px - var(--sat) - var(--sab) - 8px) / var(--uiz)); }
-+    }
-+    @media (max-width: 560px) {
-+      #statusbar #sb-speed, #statusbar #sb-hdg { font-size: 17px; }
-+      #statusbar { font-size: 12px; }
-+    }
-+    /* Same 85% phone scale for the dialogs; the diagnostic chart cards must fit next to the left menu. */
-+    @media (max-width: 560px), (max-height: 480px) {
-+      .dlg-card { zoom: var(--uiz); width: calc(((100 * var(--vw)) - 16px) / var(--uiz)); margin-top: calc(60px / var(--uiz));
-+        max-height: calc(((100 * var(--vh)) - 68px - var(--sat) - var(--sab)) / var(--uiz));
-+        max-height: calc(((100dvh / var(--ui-zoom)) - 68px - var(--sat) - var(--sab)) / var(--uiz)); }
-+      .chart-card { left: calc(var(--lnoff) + var(--sal)); width: min(408px, calc((100 * var(--vw)) - var(--lnoff) - var(--sal) - var(--sar) - 8px)); }
-+    }
-+    @media (max-height: 480px) {
-+      .dlg-card { margin-top: 8px; max-height: calc(((100dvh / var(--ui-zoom)) - 16px) / var(--uiz)); }
-+    }
-+    @media (max-width: 560px) {
-+      .wz-footer { padding: 8px 10px; gap: 6px; flex-wrap: wrap; }
-+      .wz-btn { padding: 9px 14px; font-size: 13px; }
-+      .wz-header { padding: 8px 10px; }
-+    }
-+    /* ...but keep every control big enough for a finger (the panels are drawn at 85%, so these are CSS sizes before the scale) */
-+    @media (max-width: 560px), (max-height: 480px) {
-+      .ln-x, .ln-back, .nt-x, .nt-back, .sd-x, .sd-back, .sw-x, .sw-back, .as-x, #as-close { min-width: 38px; min-height: 38px; }
-+      .cfg-act, .as-toggle, .log-filt, .cfg-tab { min-height: 40px; }
-+      .fo-btn, .sa-tgl, .sa-act, .lang-btn { min-height: 40px; }
-+      .cfg-tgl, .cfg-num, .cfg-sel, .of-input, .fj-tx, .nio-panel input:not([type=checkbox]):not([type=radio]), .ln-panel select { min-height: 38px; }
-+      .ln-panel input[type=checkbox], .ln-panel input[type=radio] { width: 22px; height: 22px; }
-+      .fo-btn, .sa-tgl, .sa-act, .lang-btn, .cfg-tgl, .cfg-num { height: auto; }
-+      .ln-panel input[type=range] { height: 28px; }
-+      .nio-more { min-width: 38px; min-height: 38px; }
-+    }
-+    /* Tool Configuration > U-Turn (and the other diagram + field lists): the field column must stay inside the panel. */
-+    @media (max-width: 760px), (max-height: 640px) {
-+      .cfg-diaggrid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 10px; }
-+      .cfg-diaggrid .vc-diagrow { flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; }
-+      .cfg-diaggrid .vc-diag { width: 100%; max-width: 120px; height: 72px; align-self: center; }
-+      .cfg-diaggrid .vc-fieldcol, .cfg-diaggrid .vc-2col .vc-fieldcol { flex: 0 0 auto; grid-template-columns: minmax(0, 1fr) auto; }
-+      .cfg-diaggrid .vc-fieldcol .cfg-num { width: 64px; max-width: 100%; }
-+    }
-+    @media (min-width: 640px) and (max-height: 640px) {
-+      .cfg-diaggrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-+    }
-+    /* Section grids in Tool Configuration and the on-screen U-turn buttons: finger-sized fields, smaller map buttons. */
-+    @media (max-width: 560px), (max-height: 480px) {
-+      .tc-dyngrid input, .tc-pingrid select { min-height: 38px; }
-+      #onscreenbtns { left: calc(60px + var(--sal)); gap: 6px; }
-+      .osb-btn { width: 46px; height: 46px; }
-+    }
-+
-+    /* Audit round 3 */
-+    @media (min-width: 561px) and (max-width: 900px) { .sb-spacer { flex: 1 1 0; } }
-+    @media (pointer: coarse) and (max-width: 900px) { body.fs-on #sb-role { margin-left: 0; } }
-+    #lb, #reverse-badge, #sb-pause { font-variant-emoji: text; }
-+    @media (max-width: 900px), (max-height: 640px) {
-+      html .as-shell { padding: 0; }
-+      .as-statusbar { position: sticky; bottom: 0; background: var(--panel); z-index: 1; }
-+      #rj-list, #agu-list, #agd-list, #it-list, #rp-list, .fj-list { max-height: (34 * var(--vh)) !important; overflow-y: auto; }
-+      #vs-tree, #br-status { overflow-wrap: anywhere; }
-+      #draw-toolbar { pointer-events: none; }
-+      #draw-toolbar button { pointer-events: auto; }
-+      #leftnav, #rightnav { max-height: calc((100dvh / var(--ui-zoom)) - 56px - var(--sat) - var(--sab) - 8px); }
-+    }
-+    @media (max-width: 760px), (max-height: 640px) { html .ln-wide { width: 360px; } }
-+    @media (max-width: 900px) and (max-height: 640px) {
-+      #bottomstack { left: calc(50% + (var(--lnoff) - 56px) / 2); max-width: calc((100 * var(--vw)) - var(--lnoff) - 64px); }
-+      #simbar, #bottomnav .bn-bar { max-width: calc((100 * var(--vw)) - var(--lnoff) - 64px); }
-+    }
-+    @media (max-height: 480px) {
-+      .bn-flyout { box-sizing: border-box; max-height: calc((100dvh / var(--ui-zoom)) - 160px - var(--sat) - var(--sab)); overflow-y: auto; }
-+      body:has(#simbar.open) #rollgauge { display: none; }
-+      body:has(#simbar.open) #onscreenbtns { bottom: calc(var(--stackh, 60px) + 8px + var(--sab)); }
-+    }
-+    @media (max-width: 420px) {
-+      #sectionbar .sec-row { flex-wrap: wrap; }
-+      #sectionbar .sec-btn { flex: 1 0 11%; max-width: none; height: 34px; }
-+    }
-+    @media (max-width: 560px), (max-height: 480px) {
-+      .ln-segbtn, .hk-key, .sw-b, .rp-tab, .hub-cbtn, .rc-invert, .cfg-typebtn, .nte-test, .nte-save { min-height: 36px; }
-+    }
-   </style>
+@@ -18,6 +18,7 @@
+   <link rel="stylesheet" href="/css/map-side.css">
+   <link rel="stylesheet" href="/css/cards.css">
+   <link rel="stylesheet" href="/css/tool-panels.css">
++  <link rel="stylesheet" href="/css/small-screens.css">
  </head>
- <body>
-@@ -3012,5 +3323,53 @@
-   <script src="/transport.js"></script>
-   <script src="/i18n.js"></script>
-   <script src="/app.js"></script>
-+  <script>
-+  /* Phone touch fixes. (1) Panels, the side menus and the simulator / field-tool bars fire on pointerdown, so a
-+     finger that starts a scroll or a slide on a button used to press it. On touch, hold the press back and only deliver it as a tap (no
-+     movement); a slide becomes a pointercancel and nothing fires. (2) Android draws the black arrows
-+     in "Full"/"LEFT"/"RIGHT" as colour emoji; force the plain text form. */
-+  (function () {
-+    var SEL = '.ln-panel, .dlg-card, .bn-flyout, #leftnav, #rightnav, #simbar, #sectionbar, #bottomnav .bn-bar',
-+        BTN = 'button, [data-cmd], .fj-frow, .fj-jrow, .cfg-tab, .dp-row, .trk-row, .flg-row, .bm-row, .fb-trkrow, .fb-hlrow, .nio-ntrow', downs = {}, replay = false;
-+    document.addEventListener('pointerdown', function (e) {
-+      if (replay || e.pointerType === 'mouse' || !e.target.closest) return;
-+      if (!e.target.closest(SEL) || !e.target.closest(BTN) || e.target.closest('input, select, textarea')) return;
-+      downs[e.pointerId] = { x: e.clientX, y: e.clientY, t: e.target };
-+      e.stopImmediatePropagation(); e.stopPropagation();
-+    }, true);
-+    document.addEventListener('pointerup', function (e) {
-+      var d = downs[e.pointerId]; if (!d) return;
-+      delete downs[e.pointerId];
-+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10) return;
-+      replay = true;
-+      try {
-+        d.t.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, composed: true,
-+          pointerId: e.pointerId, pointerType: e.pointerType, isPrimary: true, button: 0, buttons: 1,
-+          clientX: e.clientX, clientY: e.clientY }));
-+      } finally { replay = false; }
-+    }, true);
-+    document.addEventListener('pointercancel', function (e) { delete downs[e.pointerId]; }, true);
-+    function plain(el) {
-+      var t = el.textContent, f = t.replace(/([\u25B6\u25C0])\uFE0E?/g, '$1\uFE0E');
-+      if (f !== t) el.textContent = f;
-+    }
-+    function watch() {
-+      var els = document.querySelectorAll('#as-expand, .cfg-act');
-+      for (var i = 0; i < els.length; i++) {
-+        if (!/[\u25B6\u25C0]/.test(els[i].textContent)) continue;
-+        plain(els[i]);
-+        new MutationObserver(function (m) { plain(m[0].target.nodeType === 1 ? m[0].target : m[0].target.parentNode); })
-+          .observe(els[i], { childList: true, characterData: true, subtree: true });
-+      }
-+    }
-+    try {
-+      var stack = document.getElementById('bottomstack');
-+      if (stack && window.ResizeObserver) new ResizeObserver(function () {
-+        document.documentElement.style.setProperty('--stackh', Math.ceil(stack.getBoundingClientRect().height) + 'px');
-+      }).observe(stack);
-+    } catch (_) {}
-+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
-+  })();
-+  </script>
- </body>
- </html>
+ <body class="fs-no-vt fs-no-webcards fs-no-agshare fs-no-oldturn"><!-- features switched off (FeatureSwitches): cleared by the Hello frame (onHello) for those the host runs -->
+   <!-- Contents, top to bottom (each panel's look is in css/, its code in js/):
