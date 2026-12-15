@@ -1,9 +1,9 @@
 diff --git a/Shared/AgOpenWeb.RemoteServer/wwwroot/css/small-screens.css b/Shared/AgOpenWeb.RemoteServer/wwwroot/css/small-screens.css
 new file mode 100644
-index 0000000..3d2473e
+index 0000000..49f7174
 --- /dev/null
 +++ b/Shared/AgOpenWeb.RemoteServer/wwwroot/css/small-screens.css
-@@ -0,0 +1,43 @@
+@@ -0,0 +1,79 @@
 +/* Phones (e.g. Samsung A35: about 832x360 sideways, 385x834 upright). Loaded last; keep every
 +   fork-only layout rule in this file so the patch survives changes in the other stylesheets. */
 +
@@ -46,6 +46,42 @@ index 0000000..3d2473e
 +  #bottomstack { left: calc(50% + 28px); max-width: calc(100 * var(--vw) - 64px); }
 +  #simbar { max-width: calc(100 * var(--vw) - 64px); gap: 3px; }
 +  #leftnav { max-height: calc(100 * var(--vh) - var(--bar-bottom) - 20px - var(--sab)); }
++}
++
++/* More fixed layouts that do not fit a phone held upright: fold them to fewer columns. */
++@media (max-width: 620px) {
++  html .fj-panel, html .bm-panel, html .fm-panel, html .fm-wide, html .fb-panel { width: auto; }
++  /* Fields and Jobs: fields, jobs and creation one under the other. */
++  .fj-cols { grid-template-columns: minmax(0, 1fr); }
++  .fj-creation { min-width: 0; }
++  .fj-fhead, .fj-frow { grid-template-columns: minmax(0, 1fr) 56px 56px; }
++  .fj-btnrow { flex-wrap: wrap; }
++  .fj-namerow { flex-wrap: wrap; }
++  /* Boundary menu: the nine tool buttons in rows of three. */
++  .bm-toolbar { flex-wrap: wrap; }
++  .bm-tbtn { flex: 1 1 28%; }
++  .bm-lhdr, .bm-row { font-size: 12px; padding-left: 6px; padding-right: 6px; }
++  /* Machine / tool config: tabs scroll sideways, pin grids go two across, diagrams one per row. */
++  .cfg-tabs { overflow-x: auto; scrollbar-width: none; }
++  .cfg-tab { flex: 0 0 auto; white-space: nowrap; padding: 7px 10px; }
++  .tc-dyngrid, .tc-pingrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
++  .tc-pingrid .tc-cell { min-width: 0; }
++  .tc-pingrid select, .tc-dyngrid input { width: 100%; min-width: 0; box-sizing: border-box; }
++  .cfg-diaggrid { grid-template-columns: minmax(0, 1fr); }
++  .vc-typecards, #tcs-type .vc-typecards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
++  .cfg-grid { grid-template-columns: minmax(0, 1fr) max-content; }
++  /* Autosteer wizard (full screen). */
++  .wz-header { padding-left: 14px; padding-right: 14px; } .wz-step { right: 14px; }
++  .wz-body { padding: 14px; }
++  .wz-cards, .wz-panels { grid-template-columns: minmax(0, 1fr); }
++  .wz-row { flex-wrap: wrap; }
++  .wz-row .lbl { flex: 1 1 100%; }
++  .wz-seg { flex-wrap: wrap; }
++  .wz-seg button { padding: 8px 10px; }
++  .wz-statusbar { flex-wrap: wrap; gap: 2px 14px; }
++  .wz-footer { padding-left: 14px; padding-right: 14px; gap: 8px; }
++  .wz-btn { padding: 10px 16px; }
++  .wz-num { max-width: 100%; box-sizing: border-box; }
 +}
 diff --git a/Shared/AgOpenWeb.RemoteServer/wwwroot/index.html b/Shared/AgOpenWeb.RemoteServer/wwwroot/index.html
 index c32a987..fadeee5 100644
