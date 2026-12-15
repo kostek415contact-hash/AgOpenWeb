@@ -23,7 +23,7 @@ concurrency:
 env:
   UPSTREAM_REPO: AgOpenGPS-Official/AgOpenWeb
   UPSTREAM_REF: develop            # zmien na main dla wersji stabilniejszej
-  DOTNET_VERSION: '10.0.x'
+  DOTNET_VERSION: '10.0.404'       # jak u autorow: ta sama wersja SDK i zestawu workloadow (global.json je trzyma na SDK 10)
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
 
@@ -192,9 +192,10 @@ jobs:
           java-version: '17'
 
       - name: Install Android workload
+        working-directory: src      # tu leży global.json autorów - workload musi trafić do tego samego SDK co restore/build
         run: |
           for i in 1 2 3; do
-            dotnet workload install android && break
+            dotnet workload install android --version "$DOTNET_VERSION" && break
             echo "Attempt $i failed, retrying in 10s..."
             sleep 10
           done
